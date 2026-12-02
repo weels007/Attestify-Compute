@@ -93,7 +93,11 @@ h1 { font-size: clamp(2.8rem, 7vw, 5.5rem); margin: 1.25rem 0; max-width: 11ch; 
 .field label { font-size:.9rem; font-weight:600; color:#d7e7f8; }
 .input, textarea.input {
   width:100%; padding:.9rem 1rem; border-radius:14px; border:1px solid rgba(255,255,255,0.12); background: rgba(4,12,22,0.45); color: var(--text);
-  outline: none;
+  outline: none; color-scheme: dark;
+}
+.input::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(0.4) saturate(3) hue-rotate(5deg);
+  cursor: pointer;
 }
 .input:focus, textarea.input:focus { border-color: rgba(240,196,108,0.55); box-shadow: 0 0 0 4px rgba(240,196,108,0.12); }
 textarea.input { min-height: 140px; resize: vertical; }
