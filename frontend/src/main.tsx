@@ -16,9 +16,10 @@ createRoot(document.getElementById("root")!).render(
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider
+          locale="en-US"
           theme={darkTheme({
-            accentColor: "#6ee7ff",
-            accentColorForeground: "#07131f",
+            accentColor: "#f0c46c",
+            accentColorForeground: "#1a1408",
             borderRadius: "large",
           })}
         >
