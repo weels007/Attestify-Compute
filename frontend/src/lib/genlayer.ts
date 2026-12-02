@@ -160,6 +160,51 @@ export class FinalizationTimeoutError extends Error {
   }
 }
 
+/**
+ * GenLayer returns "execution failed" for every contract-level rejection and hides the
+ * actual reason inside data.receipt.result (base64 of the GenVM error string).
+ * Decode it so the UI can show "[EXPECTED] deadline must be in the future" instead of nothing.
+ */
+export function decodeGenLayerError(err: any): string | null {
+  const receipt =
+    err?.cause?.data?.receipt ??
+    err?.data?.receipt ??
+    err?.cause?.cause?.data?.receipt ??
+    err?.info?.error?.data?.receipt;
+  const raw = receipt?.result;
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  try {
+    const bytes = Uint8Array.from(atob(raw), (ch) => ch.charCodeAt(0));
+    // GenVM prefixes the payload with a control byte () before the "[TAG] reason" text.
+    const text = new TextDecoder()
+      .decode(bytes)
+      .replace(/^[\u0000-\u001f]+/, "")
+      .trim();
+    if (!text) return null;
+    return text.replace(/^\[(EXPECTED|EXTERNAL|TRANSIENT|LLM_ERROR)\]\s*/, "");
+  } catch {
+    return null;
+  }
+}
+
+/** Turns RPC/SDK/wallet failures into one sentence a user can act on. */
+export function formatTxError(err: any): string {
+  const decoded = decodeGenLayerError(err);
+  if (decoded) return decoded;
+
+  const raw = String(err?.shortMessage || err?.message || err || "");
+  if (/user rejected|user denied|rejected the request|4001/i.test(raw)) {
+    return "Request rejected in your wallet.";
+  }
+  if (/insufficient funds/i.test(raw)) {
+    return "Not enough GEN to cover the escrow value and fees on Studionet.";
+  }
+  if (/chain .* required|unrecognized chain/i.test(raw)) {
+    return raw;
+  }
+  return raw.split("\n")[0];
+}
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, makeError: () => Error): Promise<T> {
   // The losing promise keeps running in the background; swallow its late rejection.
   promise.catch(() => {});

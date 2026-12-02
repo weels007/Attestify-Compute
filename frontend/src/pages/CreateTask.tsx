@@ -3,10 +3,11 @@ import { parseEther } from "viem";
 import { useGenLayerWrite } from "../lib/useGenLayer";
 import ErrorNotice from "../components/ErrorNotice";
 import TxProgress from "../components/TxProgress";
+import { formatTxError } from "../lib/genlayer";
 import { EXPLORER_BASE } from "../lib/contract";
 
 export default function CreateTask() {
-  const { write, pending, error, result, isConnected, phase, elapsedMs } = useGenLayerWrite();
+  const { write, pending, error, result, isConnected, address, phase, elapsedMs } = useGenLayerWrite();
   const [spec, setSpec] = useState("");
   const [worker, setWorker] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -17,16 +18,32 @@ export default function CreateTask() {
     e.preventDefault();
     setLocalError(null);
     try {
-      if (!spec.trim() || spec.trim().length < 20) throw new Error("Spec must be at least 20 characters.");
-      if (!worker.trim()) throw new Error("Worker address is required.");
+      const trimmedSpec = spec.trim();
+      if (trimmedSpec.length < 20) throw new Error("Spec must be at least 20 characters.");
+      if (trimmedSpec.length > 4000) throw new Error("Spec must be at most 4000 characters.");
+
+      const workerAddr = worker.trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(workerAddr)) {
+        throw new Error("Worker must be a 0x-prefixed 20-byte hex address.");
+      }
+      if (/^0x0{40}$/i.test(workerAddr)) throw new Error("Worker cannot be the zero address.");
+      if (address && workerAddr.toLowerCase() === address.toLowerCase()) {
+        throw new Error("Worker must be different from the connected wallet.");
+      }
+
       if (!deadline) throw new Error("Deadline is required.");
       const deadlineUnix = Math.floor(new Date(deadline).getTime() / 1000);
-      if (!Number.isFinite(deadlineUnix) || deadlineUnix <= Math.floor(Date.now() / 1000)) throw new Error("Deadline must be in the future.");
+      const soonest = Math.floor(Date.now() / 1000) + 300;
+      if (!Number.isFinite(deadlineUnix) || deadlineUnix < soonest) {
+        throw new Error("Deadline must be at least 5 minutes in the future.");
+      }
+
       const value = parseEther(reward || "0");
       if (value <= 0n) throw new Error("Reward must be greater than 0.");
-      await write("create_task", [spec.trim(), deadlineUnix, worker.trim()], value);
+
+      await write("create_task", [trimmedSpec, deadlineUnix, workerAddr], value);
     } catch (e: any) {
-      setLocalError(e?.shortMessage || e?.message || String(e));
+      setLocalError(formatTxError(e));
     }
   };
 

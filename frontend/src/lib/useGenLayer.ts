@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import {
+  formatTxError,
   writeContractMethod,
   type TxPhase,
   type WriteMethod,
@@ -62,8 +63,7 @@ export function useGenLayerWrite() {
         }
         return res;
       } catch (e: any) {
-        const msg = e?.shortMessage || e?.message || String(e);
-        setError(msg);
+        setError(formatTxError(e));
         throw e;
       } finally {
         setPending(false);
