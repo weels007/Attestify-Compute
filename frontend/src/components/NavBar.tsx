@@ -1,5 +1,31 @@
 import { NavLink } from "react-router-dom";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useAccount, useConnect, useDisconnect } from "wagmi";
+import { shortAddr } from "../lib/contract";
+
+function WalletButton() {
+  const { address, isConnected } = useAccount();
+  const { connect, connectors, isPending } = useConnect();
+  const { disconnect } = useDisconnect();
+
+  if (isConnected && address) {
+    return (
+      <button className="btn btn-secondary" onClick={() => disconnect()} title={address}>
+        {shortAddr(address)}
+      </button>
+    );
+  }
+
+  const connector = connectors[0];
+  return (
+    <button
+      className="btn btn-primary"
+      onClick={() => connector && connect({ connector })}
+      disabled={!connector || isPending}
+    >
+      {isPending ? "Connecting..." : "Connect Wallet"}
+    </button>
+  );
+}
 
 export default function NavBar() {
   const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link ${isActive ? "active" : ""}`;
@@ -14,7 +40,7 @@ export default function NavBar() {
           <NavLink to="/" className={linkClass} end>Home</NavLink>
           <NavLink to="/tasks" className={linkClass}>Tasks</NavLink>
           <NavLink to="/create" className={linkClass}>Create</NavLink>
-          <ConnectButton chainStatus="icon" showBalance={false} />
+          <WalletButton />
         </nav>
       </div>
     </header>
