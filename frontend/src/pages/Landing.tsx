@@ -30,7 +30,7 @@ export default function Landing() {
             <div className="stat-grid">
               <div className="stat glass"><div className="label">Live tasks</div><div className="value">{count ?? "—"}</div></div>
               <div className="stat glass"><div className="label">Network</div><div className="value">Studionet</div></div>
-              <div className="stat glass"><div className="label">Wallets</div><div className="value">69+ EVM</div></div>
+              <div className="stat glass"><div className="label">Wallets</div><div className="value">EVM</div></div>
             </div>
           </div>
           <div className="hero-panel glass">

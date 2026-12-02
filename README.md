@@ -72,7 +72,7 @@ flowchart LR
 The frontend lives in [`frontend/`](./frontend/) and is built for Vercel deployment.
 
 - **Stack**: React + TypeScript + Vite, RainbowKit + wagmi + viem, GenLayerJS
-- **Wallets**: 69+ EVM wallets via RainbowKit/WalletConnect
+- **Wallets**: Injected EVM browser wallets (MetaMask, Rabby, SubWallet, Phantom EVM, etc.)
 - **UX**: Landing page, task list/detail, verification dossier, write actions, tx status
 - **Safety**: form validation, error notices, error boundary, bug-report button
 
@@ -93,7 +93,7 @@ npm run dev
 | Root Directory | `frontend` |
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
-| Env | `VITE_WALLETCONNECT_PROJECT_ID` |
+| Env | None required for default setup |
 
 ## Testing
 

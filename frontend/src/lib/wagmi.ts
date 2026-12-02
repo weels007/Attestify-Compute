@@ -1,4 +1,3 @@
-import { getDefaultConfig } from "@rainbow-me/rainbowkit";
 import { createConfig, http } from "wagmi";
 import { injected } from "wagmi/connectors";
 import { defineChain } from "viem";
@@ -15,23 +14,11 @@ export const studionetChain = defineChain({
   },
 });
 
-const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
-const hasValidProjectId = !!projectId && projectId !== "YOUR_WALLETCONNECT_PROJECT_ID";
-
-export const wagmiConfig = hasValidProjectId
-  ? getDefaultConfig({
-      appName: "Attestify Compute",
-      projectId: projectId!,
-      chains: [studionetChain],
-      ssr: false,
-    })
-  : createConfig({
-      connectors: [injected()],
-      chains: [studionetChain],
-      transports: {
-        [studionetChain.id]: http("https://studio.genlayer.com/api"),
-      },
-      ssr: false,
-    });
-
-export const walletConnectConfigured = hasValidProjectId;
+export const wagmiConfig = createConfig({
+  connectors: [injected()],
+  chains: [studionetChain],
+  transports: {
+    [studionetChain.id]: http("https://studio.genlayer.com/api"),
+  },
+  ssr: false,
+});
