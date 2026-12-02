@@ -2,10 +2,11 @@ import { useState } from "react";
 import { parseEther } from "viem";
 import { useGenLayerWrite } from "../lib/useGenLayer";
 import ErrorNotice from "../components/ErrorNotice";
+import TxProgress from "../components/TxProgress";
 import { EXPLORER_BASE } from "../lib/contract";
 
 export default function CreateTask() {
-  const { write, pending, error, result, isConnected } = useGenLayerWrite();
+  const { write, pending, error, result, isConnected, phase, elapsedMs } = useGenLayerWrite();
   const [spec, setSpec] = useState("");
   const [worker, setWorker] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -70,6 +71,7 @@ export default function CreateTask() {
           <button className="btn btn-primary" disabled={pending || !isConnected} type="submit">
             {pending ? <><span className="spinner" /> Submitting...</> : "Create task"}
           </button>
+          <TxProgress phase={phase} elapsedMs={elapsedMs} pending={pending} />
           {!isConnected ? <p className="muted" style={{marginTop:".75rem"}}>Connect a wallet to send this write transaction.</p> : null}
         </form>
       </div>

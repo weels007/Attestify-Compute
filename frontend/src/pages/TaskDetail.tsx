@@ -5,6 +5,7 @@ import { readTask } from "../lib/genlayer";
 import { formatWei, shortAddr, type Task, EXPLORER_BASE } from "../lib/contract";
 import { useGenLayerWrite } from "../lib/useGenLayer";
 import ErrorNotice from "../components/ErrorNotice";
+import TxProgress from "../components/TxProgress";
 import { useAccount } from "wagmi";
 
 export default function TaskDetail() {
@@ -17,7 +18,7 @@ export default function TaskDetail() {
   const [secondaryUrl, setSecondaryUrl] = useState("");
   const [artifactHash, setArtifactHash] = useState("");
   const { address } = useAccount();
-  const { write, pending, error, result } = useGenLayerWrite();
+  const { write, pending, error, result, phase, elapsedMs } = useGenLayerWrite();
 
   const load = useCallback(async () => {
     if (!Number.isFinite(taskId)) return;
@@ -124,6 +125,8 @@ export default function TaskDetail() {
                   {task.status === "OPEN" && <button className="btn btn-danger" disabled={pending} onClick={() => run("cancel_task", [taskId])}>Cancel task</button>}
                   {["OPEN","SUBMITTED","REJECTED"].includes(task.status) && <button className="btn btn-danger" disabled={pending} onClick={() => run("refund", [taskId])}>Refund</button>}
                 </div>
+
+                <TxProgress phase={phase} elapsedMs={elapsedMs} pending={pending} />
 
                 <p className="muted" style={{marginTop:"1rem", fontSize:".82rem"}}>
                   Connected: {address ? shortAddr(address) : "not connected"}. Contract enforces requester/worker permissions and state transitions.

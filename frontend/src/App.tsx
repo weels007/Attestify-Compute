@@ -25,7 +25,7 @@ export default function App() {
         </Routes>
       </ErrorBoundary>
       <footer className="footer">
-        <div className="container">Attestify Compute · GenLayer Studionet · Wallets supported via RainbowKit/EVM connectors.</div>
+        <div className="container">Attestify Compute · GenLayer Studionet · Wallet connection via EIP-6963 injected providers.</div>
       </footer>
       <BugButton />
     </div>

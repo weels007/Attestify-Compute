@@ -1,6 +1,14 @@
 import { createClient, isSuccessful } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
-import { CONTRACT_ADDRESS, toTask, type Task, type VerdictView } from "./contract";
+import {
+  CONTRACT_ADDRESS,
+  EXPLORER_BASE,
+  STUDIONET_CHAIN_ID,
+  STUDIONET_RPC,
+  toTask,
+  type Task,
+  type VerdictView,
+} from "./contract";
 
 export type WriteMethod =
   | "create_task"
@@ -24,9 +32,63 @@ export function getWriteClient(account: `0x${string}`, provider: any) {
   });
 }
 
-export async function ensureStudionet(client: any) {
-  if (typeof client.connect === "function") {
-    await client.connect("studionet");
+const STUDIONET_CHAIN_ID_HEX = `0x${STUDIONET_CHAIN_ID.toString(16)}`;
+
+function isUnknownChainError(err: any): boolean {
+  const code = err?.code ?? err?.data?.originalError?.code ?? err?.cause?.code;
+  if (code === 4902) return true;
+  return /unrecognized chain|unknown chain|try adding the chain/i.test(String(err?.message ?? ""));
+}
+
+function studionetChainParams() {
+  return [
+    {
+      chainId: STUDIONET_CHAIN_ID_HEX,
+      chainName: studionet.name,
+      rpcUrls: [STUDIONET_RPC],
+      nativeCurrency: studionet.nativeCurrency,
+      blockExplorerUrls: [EXPLORER_BASE],
+    },
+  ];
+}
+
+async function switchToStudionet(provider: any) {
+  await provider.request({
+    method: "wallet_switchEthereumChain",
+    params: [{ chainId: STUDIONET_CHAIN_ID_HEX }],
+  });
+}
+
+/**
+ * Puts the *connected* wallet (Rabby, MetaMask, Brave, ...) on GenLayer Studionet.
+ *
+ * Do NOT use genlayer-js `client.connect()` here: it is MetaMask-Snaps only
+ * (`wallet_getSnaps` / `wallet_requestSnaps` on `window.ethereum`), so every
+ * other injected wallet fails with "method [wallet_getSnaps] doesn't has
+ * corresponding handler" before the transaction is ever signed.
+ * Plain EIP-1193 add/switch chain works with any injected wallet.
+ */
+export async function ensureStudionet(provider: any) {
+  if (!provider?.request) throw new Error("No EVM wallet provider found.");
+  const current = String(await provider.request({ method: "eth_chainId" })).toLowerCase();
+  if (current === STUDIONET_CHAIN_ID_HEX) return;
+
+  try {
+    await switchToStudionet(provider);
+  } catch (switchErr: any) {
+    if (!isUnknownChainError(switchErr)) throw switchErr;
+    await provider.request({
+      method: "wallet_addEthereumChain",
+      params: studionetChainParams(),
+    });
+    await switchToStudionet(provider);
+  }
+
+  const after = String(await provider.request({ method: "eth_chainId" })).toLowerCase();
+  if (after !== STUDIONET_CHAIN_ID_HEX) {
+    throw new Error(
+      `Wallet is on chain ${parseInt(after, 16)} but GenLayer Studionet (${STUDIONET_CHAIN_ID}) is required.`
+    );
   }
 }
 
@@ -75,16 +137,55 @@ export interface WriteResult {
   executionResultName?: string;
 }
 
-export async function writeContractMethod(params: {
-  account: `0x${string}`;
-  provider: any;
-  functionName: WriteMethod;
-  args: any[];
-  value?: bigint;
-}): Promise<WriteResult> {
-  const client = getWriteClient(params.account, params.provider);
-  await ensureStudionet(client);
+export type TxPhase = "preparing" | "estimating" | "signing" | "finalizing" | "done";
 
+export interface WriteOptions {
+  onPhase?: (phase: TxPhase) => void;
+  /** How long to wait for consensus finalization before giving up. */
+  finalizationTimeoutMs?: number;
+}
+
+const DEFAULT_FINALIZATION_TIMEOUT_MS = 4 * 60 * 1000;
+
+export class FinalizationTimeoutError extends Error {
+  readonly txHash: string;
+  constructor(txHash: string, timeoutMs: number) {
+    super(
+      `Transaction ${txHash} was broadcast but is not finalized after ${Math.round(
+        timeoutMs / 1000
+      )}s. It may still land — check ${EXPLORER_BASE}/transaction/${txHash} and refresh the task list.`
+    );
+    this.name = "FinalizationTimeoutError";
+    this.txHash = txHash;
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, makeError: () => Error): Promise<T> {
+  // The losing promise keeps running in the background; swallow its late rejection.
+  promise.catch(() => {});
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(makeError()), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+export async function writeContractMethod(
+  params: {
+    account: `0x${string}`;
+    provider: any;
+    functionName: WriteMethod;
+    args: any[];
+    value?: bigint;
+  },
+  opts: WriteOptions = {}
+): Promise<WriteResult> {
+  const { onPhase, finalizationTimeoutMs = DEFAULT_FINALIZATION_TIMEOUT_MS } = opts;
+
+  onPhase?.("preparing");
+  await ensureStudionet(params.provider);
+
+  const client = getWriteClient(params.account, params.provider);
   const write = {
     address: CONTRACT_ADDRESS,
     functionName: params.functionName,
@@ -92,7 +193,10 @@ export async function writeContractMethod(params: {
     ...(params.value !== undefined ? { value: params.value } : {}),
   };
 
+  onPhase?.("estimating");
   const estimate = await client.estimateTransactionFeesForWrite(write);
+
+  onPhase?.("signing");
   const txHash = await client.writeContract({
     ...write,
     fees: {
@@ -101,7 +205,14 @@ export async function writeContractMethod(params: {
     },
   });
 
-  const receipt = await client.waitForFinalization({ hash: txHash });
+  onPhase?.("finalizing");
+  const receipt = await withTimeout(
+    client.waitForFinalization({ hash: txHash }),
+    finalizationTimeoutMs,
+    () => new FinalizationTimeoutError(txHash, finalizationTimeoutMs)
+  );
+
+  onPhase?.("done");
   const success = typeof isSuccessful === "function" ? !!isSuccessful(receipt) : true;
   return {
     txHash,

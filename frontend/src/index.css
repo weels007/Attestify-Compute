@@ -70,6 +70,8 @@ h1 { font-size: clamp(2.8rem, 7vw, 5.5rem); margin: 1.25rem 0; max-width: 11ch; 
   display:inline-flex; align-items:center; justify-content:center; gap:.55rem; padding:.9rem 1.25rem; border-radius:14px; font-weight:700; border:1px solid transparent; cursor:pointer; transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .btn:hover { transform: translateY(-1px); }
+.btn:focus-visible { outline: 2px solid rgba(240,196,108,.6); outline-offset: 2px; }
+::selection { background: rgba(240,196,108,.28); color: #fffdf7; }
 .btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
 .btn-primary { background: linear-gradient(135deg, var(--accent), #ffd88a); color:#1a1408; box-shadow: 0 10px 30px rgba(240,196,108,0.28); }
 .btn-secondary { background: rgba(255,255,255,0.06); color: var(--text); border-color: rgba(255,255,255,0.12); }
@@ -165,3 +167,72 @@ textarea.input { min-height: 140px; resize: vertical; }
 @media (max-width: 960px) { .dossier-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .verdict-metric { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Wallet picker — instrument-panel list, not a marketing card */
+.wallet-wrap { position: relative; }
+.wallet-trigger { padding-right: .95rem; }
+.wallet-caret { opacity: .55; transition: transform .16s ease, opacity .16s ease; }
+.wallet-trigger[aria-expanded="true"] .wallet-caret { transform: rotate(180deg); opacity: .95; }
+.wallet-live {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--good);
+  box-shadow: 0 0 0 3px rgba(126,224,129,.16);
+}
+.wallet-menu {
+  position: absolute; right: 0; top: calc(100% + .55rem); z-index: 60;
+  width: max-content; min-width: 272px; max-width: min(330px, calc(100vw - 2rem));
+  padding: .35rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1f272f, #0d1218);
+  border: 1px solid rgba(240,196,108,.22);
+  box-shadow: 0 18px 44px rgba(0,0,0,.5);
+}
+.wallet-menu[data-open="true"] { animation: wallet-menu-in .13s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes wallet-menu-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+.wallet-hint { padding: .5rem .65rem .55rem; color: var(--muted); font-size: .72rem; letter-spacing: .03em; }
+.wallet-hint--error { color: #ffb3bf; letter-spacing: 0; }
+.wallet-row {
+  display: flex; align-items: center; gap: .7rem; width: 100%;
+  padding: .55rem .65rem; border: 0; border-radius: 12px;
+  background: transparent; color: var(--text); text-align: left; cursor: pointer;
+  transition: background .12s ease;
+}
+.wallet-row:hover { background: rgba(240,196,108,.1); }
+.wallet-row:focus-visible { outline: 2px solid rgba(240,196,108,.55); outline-offset: 1px; }
+.wallet-row--danger:hover { background: rgba(255,123,143,.12); }
+.wallet-sep { height: 1px; margin: .3rem .55rem; background: rgba(255,255,255,.07); }
+.wallet-icon {
+  width: 26px; height: 26px; border-radius: 9px; flex: 0 0 auto;
+  object-fit: cover; background: rgba(255,255,255,.06);
+}
+.wallet-icon--fallback {
+  display: grid; place-items: center;
+  font-family: "Sora", sans-serif; font-weight: 700; font-size: .78rem;
+  color: var(--accent); border: 1px solid rgba(240,196,108,.22);
+}
+.wallet-meta { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.wallet-meta b { font-size: .9rem; font-weight: 650; letter-spacing: -.01em; }
+.wallet-meta span { color: var(--muted); font-size: .72rem; }
+.wallet-tag {
+  margin-left: auto; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid rgba(240,196,108,.28); border-radius: 999px; padding: .12rem .4rem;
+}
+
+/* Transaction phase readout */
+.tx-phase { display: flex; align-items: center; gap: .55rem; margin-top: .8rem; color: var(--muted); font-size: .84rem; }
+.tx-phase-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  animation: tx-phase-pulse 1.9s cubic-bezier(.4,0,.6,1) infinite;
+}
+@keyframes tx-phase-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(240,196,108,.45); }
+  65%  { box-shadow: 0 0 0 9px rgba(240,196,108,0); }
+  100% { box-shadow: 0 0 0 0 rgba(240,196,108,0); }
+}
+.tx-phase-time { color: rgba(168,177,188,.85); }
+
+@media (max-width: 720px) {
+  .wallet-menu { right: auto; left: 0; min-width: 240px; }
+}
