@@ -18,6 +18,13 @@ cp .env.example .env
 npm run dev
 ```
 
+### WalletConnect / Reown setup
+
+1. Create a project at [Reown Cloud](https://cloud.reown.com/).
+2. Set `VITE_WALLETCONNECT_PROJECT_ID` in `.env` (and in Vercel env vars for production).
+3. Add your allowed domains in the project settings, e.g. `http://localhost:5173` and `https://attestify-compute.vercel.app`.
+4. If the project ID is missing, the app falls back to injected wallets only (no WalletConnect 400 errors).
+
 ## Contract
 
 - Network: GenLayer Studionet (chain 61999)
